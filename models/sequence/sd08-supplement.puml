@@ -1,0 +1,60 @@
+@startuml sd08-supplement
+title SD-08 补交材料与到期处理（UC-17 / UC-18）
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #203348
+skinparam titleFontSize 23
+skinparam titleFontColor #102A43
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam Padding 3
+hide footbox
+skinparam sequence {
+  ArrowColor #31556B
+  ArrowFontColor #203348
+  LifeLineBorderColor #9CAFC0
+  ParticipantBackgroundColor #E8F4F2
+  ParticipantBorderColor #76A7A3
+  ParticipantFontColor #173D47
+  ActorBorderColor #254D62
+  ActorFontColor #173D47
+  DatabaseBackgroundColor #E8F4F2
+  DatabaseBorderColor #76A7A3
+  GroupBackgroundColor #EAF1F7
+  GroupBorderColor #A8BBCD
+  GroupBorderThickness 1
+  GroupFontColor #153952
+  GroupHeaderFontColor #153952
+  DividerBackgroundColor #F0F6F9
+  DividerBorderColor #C6D5E0
+  DividerFontColor #153952
+}
+
+actor "申请人" as U
+participant "接口 API" as A
+participant "审核服务" as S
+database "数据库" as D
+participant "定时任务" as T
+
+opt 距截止 24 小时仍待补交
+  T -> S : 触发一次提醒
+  S -> D : 检查状态并按申请去重写入站内提醒
+end
+
+alt 申请人补交
+  U -> A : 提交补充材料
+  A -> S : 传入账号与材料
+  S -> D : <b>开始事务</b>，检查归属、状态和截止时间
+  S -> D : 仅本人且仍待补交且未到截止时\n按版本保存材料，回原审核阶段并保留占位
+  S -> D : 成功写日志并提交，失败回滚
+  S --> A : 返回审核阶段或拒绝原因
+  A --> U : 显示补交结果
+else 定时任务检查到期
+  T -> S : 检查 72 小时已到的请求
+  S -> D : <b>开始事务</b>，复核仍待补交且到期
+  S -> D : 仅到期且仍待补交时按版本驳回并释放占位\n若公示也已到期，物品同步转已过期
+  S -> D : 成功写日志及通知并提交\n状态已变化或写入失败则回滚
+end
+@enduml

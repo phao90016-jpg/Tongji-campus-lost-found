@@ -22,10 +22,18 @@
 | `class/domain.puml` | 领域类图（29 个分析类） | [类图与CRC](../docs/03-需求分析模型/类图与CRC.md) §2 |
 | `state/item-state.puml` | 发布状态图 | [状态图与顺序图](../docs/03-需求分析模型/状态图与顺序图.md) §1.1 |
 | `state/claim-state.puml` | 认领申请状态图 | 同上 §1.2 |
-| `sequence/sd01-submit-claim.puml` | 提交认领申请（含并发冲突） | 同上 §2 |
-| `sequence/sd02-final-review.puml` | 终审通过并等待领取 | 同上 §2.1 |
-| `sequence/sd03-handover.puml` | 领取人确认交接 | 同上 §2 |
-| `sequence/sd04-notify-fallback.puml` | 通知投递与降级 | 同上 §2.2 |
+| [`sequence/sd01-submit-claim.puml`](sequence/sd01-submit-claim.puml) | SD-01 提交认领申请（UC-15） | [顺序图索引](../docs/03-需求分析模型/第12周-C-顺序图索引.md) |
+| [`sequence/sd02-final-review.puml`](sequence/sd02-final-review.puml) | SD-02 审核员终审（UC-18） | [顺序图索引](../docs/03-需求分析模型/第12周-C-顺序图索引.md) |
+| [`sequence/sd03-handover.puml`](sequence/sd03-handover.puml) | SD-03 领取人确认交接（UC-19） | [顺序图索引](../docs/03-需求分析模型/第12周-C-顺序图索引.md) |
+| [`sequence/sd04-notify-fallback.puml`](sequence/sd04-notify-fallback.puml) | SD-04 通知投递与降级（UC-20、UC-28） | [顺序图索引](../docs/03-需求分析模型/第12周-C-顺序图索引.md) |
+| [`sequence/sd05-first-review.puml`](sequence/sd05-first-review.puml) | SD-05 拾取者初审（UC-17） | [顺序图索引](../docs/03-需求分析模型/第12周-C-顺序图索引.md) |
+| [`sequence/sd06-publish-found.puml`](sequence/sd06-publish-found.puml) | SD-06 发布招领（UC-06） | [顺序图索引](../docs/03-需求分析模型/第12周-C-顺序图索引.md) |
+| [`sequence/sd07-withdraw-claim.puml`](sequence/sd07-withdraw-claim.puml) | SD-07 撤回与限次重申（UC-16、UC-15） | [顺序图索引](../docs/03-需求分析模型/第12周-C-顺序图索引.md) |
+| [`sequence/sd08-supplement.puml`](sequence/sd08-supplement.puml) | SD-08 补交材料与到期处理（UC-17、UC-18） | [顺序图索引](../docs/03-需求分析模型/第12周-C-顺序图索引.md) |
+| [`sequence/sd09-duty-takeover.puml`](sequence/sd09-duty-takeover.puml) | SD-09 超时跟进与值班接手（UC-32） | [顺序图索引](../docs/03-需求分析模型/第12周-C-顺序图索引.md) |
+| [`sequence/sd10-close-unfulfilled.puml`](sequence/sd10-close-unfulfilled.puml) | SD-10 核实未交付后结束认领（UC-19） | [顺序图索引](../docs/03-需求分析模型/第12周-C-顺序图索引.md) |
+| [`sequence/sd11-expire-and-close.puml`](sequence/sd11-expire-and-close.puml) | SD-11 公示到期与交接后自动关闭（UC-21） | [顺序图索引](../docs/03-需求分析模型/第12周-C-顺序图索引.md) |
+| [`sequence/sd12-pickup-arrangement.puml`](sequence/sd12-pickup-arrangement.puml) | SD-12 更新与查看领取安排（UC-19） | [顺序图索引](../docs/03-需求分析模型/第12周-C-顺序图索引.md) |
 | `sequence/act-uc06-publish-found.puml` | 活动图：发布招领 | [SRS](../docs/02-需求规约/SRS-v1.0.md) §4.1 |
 | `sequence/act-uc15-submit-claim.puml` | 活动图：提交认领 | 同上 §4.2 |
 | `sequence/act-uc18-final-review.puml` | 活动图：终审 | 同上 §4.3 |
