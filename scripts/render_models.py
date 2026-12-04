@@ -1,8 +1,13 @@
-"""批量渲染 models/ 下的 PlantUML 源文件到 docs/assets/。
+"""批量渲染 models/ 下的 PlantUML 源文件到 docs/assets/<类型>/。
 
 约定：
 - 源文件：models/<类型>/<名字>.puml
-- 渲染产物：docs/assets/<名字>.png
+- 渲染产物：docs/assets/<类型>/<名字>.png（按图类型分目录，与 models/ 对应）
+  · models/usecase/  → docs/assets/usecase/
+  · models/class/    → docs/assets/class/
+  · models/state/    → docs/assets/state/
+  · models/sequence/ → docs/assets/sequence/（顺序图 sd*）
+  · models/sequence/act-* → docs/assets/activity/（活动图单独一类）
 - 一图一 PR；改了 .puml 必须同步重渲染并提交 PNG，避免图文不一致
 
 依赖：java（17+）与 PlantUML jar。jar 不入库，放 scripts/tools/plantuml.jar，
@@ -32,6 +37,19 @@ def find_jar() -> Path | None:
     if DEFAULT_JAR.exists():
         return DEFAULT_JAR
     return None
+
+
+def out_dir_for(puml: Path) -> Path:
+    """按图的类型决定输出子目录。
+
+    models/state/item-state.puml   -> docs/assets/state/
+    models/sequence/sd01-xxx.puml  -> docs/assets/sequence/
+    models/sequence/act-uc06.puml  -> docs/assets/activity/
+    """
+    sub = "activity" if puml.stem.startswith("act-") else puml.parent.name
+    target = OUT / sub
+    target.mkdir(parents=True, exist_ok=True)
+    return target
 
 
 def main() -> int:
@@ -64,7 +82,7 @@ def main() -> int:
         else:
             cmd = [
                 "java", "-jar", str(jar), "-tpng", "-noerror", "-charset", "UTF-8",
-                "-o", str(OUT), str(f),
+                "-o", str(out_dir_for(f)), str(f),
             ]
         proc = subprocess.run(cmd, check=False, capture_output=True, text=True, encoding="utf-8", errors="replace")
         bad = proc.returncode != 0 or "ERROR" in (proc.stdout or "") + (proc.stderr or "")
