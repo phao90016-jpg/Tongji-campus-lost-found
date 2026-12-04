@@ -1,0 +1,58 @@
+@startuml sd10-close-unfulfilled
+title SD-10 核实未交付后结束认领（UC-19）
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #203348
+skinparam titleFontSize 23
+skinparam titleFontColor #102A43
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam Padding 3
+hide footbox
+skinparam sequence {
+  ArrowColor #31556B
+  ArrowFontColor #203348
+  LifeLineBorderColor #9CAFC0
+  ParticipantBackgroundColor #E8F4F2
+  ParticipantBorderColor #76A7A3
+  ParticipantFontColor #173D47
+  ActorBorderColor #254D62
+  ActorFontColor #173D47
+  DatabaseBackgroundColor #E8F4F2
+  DatabaseBorderColor #76A7A3
+  GroupBackgroundColor #EAF1F7
+  GroupBorderColor #A8BBCD
+  GroupBorderThickness 1
+  GroupFontColor #153952
+  GroupHeaderFontColor #153952
+  DividerBackgroundColor #F0F6F9
+  DividerBorderColor #C6D5E0
+  DividerFontColor #153952
+}
+
+actor "审核员" as U
+participant "接口 API" as A
+participant "认领服务" as S
+database "数据库" as D
+
+note over U,A : 领取已逾期，老师已核实实物未交付。
+U -> A : 结束认领，填写核实说明
+A -> S : 转交本案的人工结束请求
+S -> D : <b>开始事务</b>，校验权限、逾期和待领取状态\n与领取确认竞争同一状态和版本
+
+opt 老师获授权，且仍符合结束条件
+  S -> D : 申请转已失效并释放占位\n仍在原公示期则回公示，到期则转已过期
+  S -> D : 写日志、核实说明及双方通知
+end
+alt 校验及写入成功
+  S -> D : <b>提交事务</b>
+  S --> A : 返回最新结果
+else 未满足条件、状态冲突或写入失败
+  S -> D : <b>回滚事务</b>
+  S --> A : 返回失败原因
+end
+A --> U : 显示处理结果
+note over U,D : 有争议时继续待领取，交招领处线下核实。
+@enduml

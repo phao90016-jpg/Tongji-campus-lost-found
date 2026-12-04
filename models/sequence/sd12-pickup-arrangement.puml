@@ -1,0 +1,61 @@
+@startuml sd12-pickup-arrangement
+title SD-12 更新与查看领取安排（UC-19）
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #203348
+skinparam titleFontSize 23
+skinparam titleFontColor #102A43
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam Padding 3
+hide footbox
+skinparam sequence {
+  ArrowColor #31556B
+  ArrowFontColor #203348
+  LifeLineBorderColor #9CAFC0
+  ParticipantBackgroundColor #E8F4F2
+  ParticipantBorderColor #76A7A3
+  ParticipantFontColor #173D47
+  ActorBorderColor #254D62
+  ActorFontColor #173D47
+  DatabaseBackgroundColor #E8F4F2
+  DatabaseBorderColor #76A7A3
+  GroupBackgroundColor #EAF1F7
+  GroupBorderColor #A8BBCD
+  GroupBorderThickness 1
+  GroupFontColor #153952
+  GroupHeaderFontColor #153952
+  DividerBackgroundColor #F0F6F9
+  DividerBorderColor #C6D5E0
+  DividerFontColor #153952
+}
+
+actor "保管方" as U
+participant "接口 API" as A
+participant "认领服务" as S
+database "数据库" as D
+actor "领取人" as R
+
+U -> A : 提交地点、可领时段和服务点
+A -> S : 传入当前账号、安排内容和版本
+S -> D : <b>开始事务</b>，核对保管方归属、\n安排版本、时段及公用服务点
+
+alt 校验及条件更新成功
+  S -> D : 保存新版本和更新时间\n按安排版本通知相关方，<b>提交事务</b>
+  S --> A : 返回更新后的安排
+else 无权、版本冲突或写入失败
+  S -> D : <b>回滚事务</b>
+  S --> A : 返回失败原因
+end
+A --> U : 显示保存结果
+
+opt 任一有权参与方查看详情（以领取人为例）
+  R -> A : 查询本案领取安排
+  A -> S : 按账号和案件查询
+  S -> D : 通过归属校验后读取最新安排
+  S --> A : 地点、时段、更新时间和服务点公用联系方式
+  A --> R : 显示最新领取安排
+end
+@enduml

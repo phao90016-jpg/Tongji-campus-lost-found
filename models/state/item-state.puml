@@ -1,4 +1,4 @@
-@startuml item-state
+﻿@startuml item-state
 ' 发布（失物 / 招领）状态图 · PlantUML 版
 ' 与 docs/03-设计.md 的发布状态一致
 title 发布 Item 状态图
@@ -7,6 +7,7 @@ skinparam defaultFontName "Microsoft YaHei"
 skinparam shadowing false
 
 [*] --> draft : 保存草稿
+draft --> [*] : 删除草稿
 draft --> pending_review : 提交（命中敏感词）
 draft --> published : 提交（校验通过）
 pending_review --> published : 审核通过
@@ -26,6 +27,11 @@ note right of claiming
   存在进行中申请时锁定核验字段
   公示到期后仅原申请可继续
   逾期提醒不释放占位
+end note
+
+note right of rejected
+  已驳回的发布不可恢复
+  本人可基于原内容新建一条
 end note
 
 @enduml

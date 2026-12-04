@@ -1,0 +1,58 @@
+@startuml sd09-duty-takeover
+title SD-09 超时跟进与值班接手（UC-32）
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #203348
+skinparam titleFontSize 23
+skinparam titleFontColor #102A43
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam Padding 3
+hide footbox
+skinparam sequence {
+  ArrowColor #31556B
+  ArrowFontColor #203348
+  LifeLineBorderColor #9CAFC0
+  ParticipantBackgroundColor #E8F4F2
+  ParticipantBorderColor #76A7A3
+  ParticipantFontColor #173D47
+  ActorBorderColor #254D62
+  ActorFontColor #173D47
+  DatabaseBackgroundColor #E8F4F2
+  DatabaseBorderColor #76A7A3
+  GroupBackgroundColor #EAF1F7
+  GroupBorderColor #A8BBCD
+  GroupBorderThickness 1
+  GroupFontColor #153952
+  GroupHeaderFontColor #153952
+  DividerBackgroundColor #F0F6F9
+  DividerBorderColor #C6D5E0
+  DividerFontColor #153952
+}
+
+actor "值班老师" as U
+participant "接口 API" as A
+participant "跟进服务" as S
+database "数据库" as D
+participant "定时任务" as T
+
+T -> S : 扫描仍处于对应阶段的申请
+S -> D : 短事务复核阶段并去重\n初审累计 24 小时提醒，48 小时建跟进待办\n通过满 72 小时仍未确认，提醒并建领取待办
+note over S,D : 待补交暂停初审计时。\n提醒写站内消息，待办单独记录。
+
+== 初审待办由老师处理 ==
+
+U -> A : 接手，填写原因及指定终审老师
+A -> S : 转交当前版本和接手信息
+S -> D : <b>开始事务</b>，检查权限、回避、\n待初审状态与累计 48 小时门槛
+alt 校验通过且状态、版本匹配
+  S -> D : 申请转待终审，保留占位\n记跟进结果、来源和审计，<b>提交事务</b>
+  S --> A : 返回更新结果
+else 无权、状态冲突或写入失败
+  S -> D : <b>回滚事务</b>
+  S --> A : 返回失败原因
+end
+A --> U : 显示结果或提示刷新
+@enduml

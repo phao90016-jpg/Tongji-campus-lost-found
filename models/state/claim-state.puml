@@ -1,4 +1,4 @@
-@startuml claim-state
+﻿@startuml claim-state
 ' 认领申请 ClaimApplication 状态图 · PlantUML 版
 ' 与 docs/03-设计.md 的认领状态一致
 title 认领申请 ClaimApplication 状态图
@@ -32,6 +32,20 @@ note right of approved
   同一时刻同一物品只能有
   一条 approved / pending_* / need_more 记录
   72 小时未确认加入值班待办
+  确认前占位不释放
+end note
+
+note right of withdrawn
+  首次撤回且名额空闲可重申一次
+  重申生成关联的新记录，不迁移本记录状态
+  第二次撤回无常规重申入口
+end note
+
+note bottom of need_more
+  每条申请仅一次补交机会
+  自进入待补充起 72 小时截止
+  剩余 24 小时提醒一次
+  补交成功回原环节（初审或终审）
 end note
 
 @enduml

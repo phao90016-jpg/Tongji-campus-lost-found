@@ -1,0 +1,31 @@
+﻿@startuml cert-state
+' 拾取者认证 FinderCertification 状态图 · PlantUML 版
+' 与 docs/03-设计.md 的认证状态一致
+' 状态名与 docs/03-设计.md 的状态枚举一致
+title 拾取者认证 FinderCertification 状态图
+
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+
+[*] --> none
+none --> pending : 提交认证材料
+pending --> approved : 审核通过（角色叠加 finder）
+pending --> rejected : 审核驳回
+rejected --> pending : 补充材料后重新提交
+approved --> frozen : 信用分低于 60
+frozen --> approved : 申诉成功
+approved --> none : 有效期届满（1 学年，需复审）
+
+note right of frozen
+  冻结期间不能发布招领
+  但可初审已有申请
+  （避免进行中的认领卡死）
+end note
+
+note bottom of pending
+  同一人不能有两份待审申请
+  （唯一索引保证）
+  v0.1 由管理员后台直接授予 finder 角色
+end note
+
+@enduml

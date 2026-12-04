@@ -1,0 +1,33 @@
+﻿@startuml report-state
+' 举报 Report 状态图 · PlantUML 版
+' 与 docs/03-设计.md 的举报状态一致
+' 状态名与 docs/03-设计.md 的状态枚举一致
+title 举报 Report 状态图
+
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+
+[*] --> pending : 提交举报
+pending --> processing : 审核员受理
+pending --> rejected : 判定无效举报
+processing --> disposed : 给出处置动作
+processing --> rejected : 判定举报不成立
+disposed --> closed : 申诉期满或复核完成
+rejected --> [*]
+closed --> [*]
+
+note right of disposed
+  申诉期间举报仍为 disposed：
+  申诉状态记在 report_disposition.appeal_status
+  （pending / upheld / revoked）
+  复核人不得为原处置人
+  复核期间不撤销处置，但暂缓升级
+end note
+
+note bottom of pending
+  同一账号对同一对象只能举报一次
+  冒领举报限交接完成起 30 天内
+  已关闭的招领仍可通过原链接举报
+end note
+
+@enduml

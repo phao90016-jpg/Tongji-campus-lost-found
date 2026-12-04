@@ -1,0 +1,65 @@
+@startuml sd05-first-review
+title SD-05 拾取者初审（UC-17）
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #203348
+skinparam titleFontSize 23
+skinparam titleFontColor #102A43
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam Padding 3
+hide footbox
+skinparam sequence {
+  ArrowColor #31556B
+  ArrowFontColor #203348
+  LifeLineBorderColor #9CAFC0
+  ParticipantBackgroundColor #E8F4F2
+  ParticipantBorderColor #76A7A3
+  ParticipantFontColor #173D47
+  ActorBorderColor #254D62
+  ActorFontColor #173D47
+  DatabaseBackgroundColor #E8F4F2
+  DatabaseBorderColor #76A7A3
+  GroupBackgroundColor #EAF1F7
+  GroupBorderColor #A8BBCD
+  GroupBorderThickness 1
+  GroupFontColor #153952
+  GroupHeaderFontColor #153952
+  DividerBackgroundColor #F0F6F9
+  DividerBorderColor #C6D5E0
+  DividerFontColor #153952
+}
+
+actor "拾取者" as U
+participant "接口 API" as A
+participant "审核服务" as S
+database "数据库" as D
+
+U -> A : 提交初审意见
+A -> S : 转交意见、理由和版本
+S -> D : <b>开始事务</b>，检查发布人身份、\n待初审状态、版本及补交资格
+
+break 校验失败
+  S -> D : <b>回滚事务 ROLLBACK</b>
+  S --> A : 返回失败原因（如值班老师已接手）
+  A --> U : 提示刷新或查看原因
+end
+
+alt 建议通过或建议驳回
+  S -> D : 保存初审意见，申请转待终审
+else 要求补交
+  S -> D : 登记补交要求，申请转待补交
+end
+S -> D : 状态与版本匹配且迁移成功后\n写状态日志和站内消息，保留占位
+
+alt 写入成功
+  S -> D : <b>提交事务 COMMIT</b>
+  S --> A : 200，申请状态
+else 写入失败
+  S -> D : <b>回滚事务 ROLLBACK</b>
+  S --> A : 版本冲突返回 409，其他错误返回失败
+end
+A --> U : 显示进度或失败原因
+@enduml

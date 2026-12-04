@@ -1,0 +1,61 @@
+@startuml sd07-withdraw-claim
+title SD-07 撤回与限次重申（UC-16 / UC-15）
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #203348
+skinparam titleFontSize 23
+skinparam titleFontColor #102A43
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam Padding 3
+hide footbox
+skinparam sequence {
+  ArrowColor #31556B
+  ArrowFontColor #203348
+  LifeLineBorderColor #9CAFC0
+  ParticipantBackgroundColor #E8F4F2
+  ParticipantBorderColor #76A7A3
+  ParticipantFontColor #173D47
+  ActorBorderColor #254D62
+  ActorFontColor #173D47
+  DatabaseBackgroundColor #E8F4F2
+  DatabaseBorderColor #76A7A3
+  GroupBackgroundColor #EAF1F7
+  GroupBorderColor #A8BBCD
+  GroupBorderThickness 1
+  GroupFontColor #153952
+  GroupHeaderFontColor #153952
+  DividerBackgroundColor #F0F6F9
+  DividerBorderColor #C6D5E0
+  DividerFontColor #153952
+}
+
+actor "申请人" as U
+participant "接口 API" as A
+participant "认领服务" as S
+database "数据库" as D
+
+U -> A : 撤回申请
+A -> S : 传入当前账号和申请编号
+S -> D : <b>开始事务</b>，校验归属和状态\n与终审竞争同一申请的状态和版本
+
+opt 本人撤回待初审、待终审或待补交申请
+  S -> D : 按状态和版本转为已撤回，释放占位\n公示已到截止时，物品转已过期
+  S -> D : 写日志及站内消息
+end
+alt 校验及写入成功
+  S -> D : <b>提交事务</b>
+  S --> A : 撤回成功，保留历史申请
+else 无权、状态冲突或写入失败
+  S -> D : <b>回滚事务</b>
+  S --> A : 返回失败原因
+end
+A --> U : 显示撤回结果和重申资格
+
+opt 首次主动撤回且满足重申条件
+  U -> A : 附说明和首次撤回单号再次提交
+  ref over U,D : SD-01 重新校验公示、占位和资格\n成功时建立新申请并关联原申请
+end
+@enduml

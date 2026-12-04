@@ -1,40 +1,58 @@
 @startuml sd01-submit-claim
-title SD-01 提交认领申请与占位
-skinparam defaultFontName "PingFang SC"
+title SD-01 提交认领申请（UC-15）
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #203348
+skinparam titleFontSize 23
+skinparam titleFontColor #102A43
 skinparam shadowing false
+skinparam roundcorner 10
+skinparam Padding 3
 hide footbox
 skinparam sequence {
-  ArrowColor #285D49
-  LifeLineBorderColor #8CA69A
-  ParticipantBackgroundColor #F3F8F4
-  ParticipantBorderColor #285D49
+  ArrowColor #31556B
+  ArrowFontColor #203348
+  LifeLineBorderColor #9CAFC0
+  ParticipantBackgroundColor #E8F4F2
+  ParticipantBorderColor #76A7A3
+  ParticipantFontColor #173D47
+  ActorBorderColor #254D62
+  ActorFontColor #173D47
+  DatabaseBackgroundColor #E8F4F2
+  DatabaseBorderColor #76A7A3
+  GroupBackgroundColor #EAF1F7
+  GroupBorderColor #A8BBCD
+  GroupBorderThickness 1
+  GroupFontColor #153952
+  GroupHeaderFontColor #153952
+  DividerBackgroundColor #F0F6F9
+  DividerBorderColor #C6D5E0
+  DividerFontColor #153952
 }
 
-
 actor "失主" as U
-participant "API /api/v1" as API
-participant "认领服务" as SVC
-database "数据库" as DB
+participant "接口 API" as A
+participant "认领服务" as S
+database "数据库" as D
 
-U -> API : POST /items/{id}/claims
-API -> API : 校验登录、权限和表单
-API -> SVC : 提交物品、申请与核验版本
-SVC -> DB : 开启事务并锁定物品，检查公示截止与申请资格
-alt 已截止
-  SVC -> DB : 结束事务
-  SVC --> API : 409 PUBLICATION_ENDED
-else 其他前置条件不满足
-  SVC -> DB : 结束事务
-  SVC --> API : 按原因返回权限或状态错误
-else 通过前置校验
-  SVC -> DB : 尝试插入申请并关联证据版本
-  alt 唯一占位冲突
-    SVC -> DB : 回滚
-    SVC --> API : 409 CLAIM_CONFLICT
-  else 成功
-    SVC -> DB : 写状态日志和站内消息，提交
-    SVC --> API : 201 待初审
-  end
+U -> A : 提交认领申请
+A -> S : 转交已校验的申请
+S -> D : <b>开始事务</b>，锁定该物品\n检查公示、核验版本、占位与申请资格
+
+opt 校验通过
+  S -> D : 尝试写入唯一占位\n保存申请、证据快照、状态日志和站内消息
 end
-API --> U : 申请详情或具体的失败提示
+
+alt 校验和写入均成功
+  S -> D : <b>提交事务 COMMIT</b>
+  S --> A : 201，申请待初审
+  A --> U : 显示申请详情
+else 校验未过或写入失败
+  S -> D : <b>回滚事务 ROLLBACK</b>
+  S --> A : 返回失败原因（如 409 已有认领）
+  A --> U : 显示原因
+end
+note over S,D : 修改核验字段也使用同一物品的写入互斥。\n有进行中申请时，核验字段锁定。
 @enduml

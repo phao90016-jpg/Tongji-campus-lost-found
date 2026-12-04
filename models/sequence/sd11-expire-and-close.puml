@@ -1,0 +1,56 @@
+@startuml sd11-expire-and-close
+title SD-11 公示到期与交接后自动关闭（UC-21）
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #203348
+skinparam titleFontSize 23
+skinparam titleFontColor #102A43
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam Padding 3
+hide footbox
+skinparam sequence {
+  ArrowColor #31556B
+  ArrowFontColor #203348
+  LifeLineBorderColor #9CAFC0
+  ParticipantBackgroundColor #E8F4F2
+  ParticipantBorderColor #76A7A3
+  ParticipantFontColor #173D47
+  ActorBorderColor #254D62
+  ActorFontColor #173D47
+  DatabaseBackgroundColor #E8F4F2
+  DatabaseBorderColor #76A7A3
+  GroupBackgroundColor #EAF1F7
+  GroupBorderColor #A8BBCD
+  GroupBorderThickness 1
+  GroupFontColor #153952
+  GroupHeaderFontColor #153952
+  DividerBackgroundColor #F0F6F9
+  DividerBorderColor #C6D5E0
+  DividerFontColor #153952
+}
+
+participant "定时任务" as T
+participant "发布服务" as S
+database "数据库" as D
+
+T -> S : 扫描达到公示截止或应关闭的招领
+S -> D : <b>开始事务</b>，锁定单件物品\n重查当前状态、进行中申请及相关时间
+
+alt 已到公示截止，仍公示中且无进行中申请
+  S -> D : 发布转已过期
+else 已交接满 7 天
+  S -> D : 发布转已关闭，保留交接记录
+else 有进行中申请或暂不满足状态迁移条件
+  S -> D : 结束只读分支，释放锁
+  S --> T : 跳过本次写入
+end
+
+opt 本次尝试迁移状态
+  S -> D : 成功写状态日志并提交，失败回滚
+  S --> T : 返回迁移结果
+end
+note over T,D : 公示到期后即时拒绝新申请。\n起算点为首次公示，已受理申请可继续。
+@enduml

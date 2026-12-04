@@ -1,26 +1,60 @@
 @startuml sd03-handover
-title SD-03 领取人确认交接
+title SD-03 领取人确认交接（UC-19）
 
-skinparam defaultFontName "PingFang SC"
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #203348
+skinparam titleFontSize 23
+skinparam titleFontColor #102A43
 skinparam shadowing false
+skinparam roundcorner 10
+skinparam Padding 3
+hide footbox
+skinparam sequence {
+  ArrowColor #31556B
+  ArrowFontColor #203348
+  LifeLineBorderColor #9CAFC0
+  ParticipantBackgroundColor #E8F4F2
+  ParticipantBorderColor #76A7A3
+  ParticipantFontColor #173D47
+  ActorBorderColor #254D62
+  ActorFontColor #173D47
+  DatabaseBackgroundColor #E8F4F2
+  DatabaseBorderColor #76A7A3
+  GroupBackgroundColor #EAF1F7
+  GroupBorderColor #A8BBCD
+  GroupBorderThickness 1
+  GroupFontColor #153952
+  GroupHeaderFontColor #153952
+  DividerBackgroundColor #F0F6F9
+  DividerBorderColor #C6D5E0
+  DividerFontColor #153952
+}
 
-actor "获准领取人" as U
-participant "API" as API
-participant "认领服务" as SVC
-database "数据库" as DB
+actor "领取人" as U
+participant "接口 API" as A
+participant "认领服务" as S
+database "数据库" as D
 
-U -> API : POST /claims/{id}/handover
-API -> SVC : 验证登录并确认领取
-SVC -> DB : 校验申请归属和状态
-alt 无权确认
-  SVC --> API : 403
-else 有原确认记录
-  SVC --> API : 200 原记录
-else 待领取
-  SVC -> DB : 事务内写唯一记录、更新状态及站内消息
-  SVC --> API : 200 含确认人和确认时间
-else 申请已失效
-  SVC --> API : 409，提示查看当前状态
+note over U,A : 领取人查最新安排，到场验物并领取，再点确认。
+U -> A : 确认已领取
+A -> S : 传入登录账号与申请编号
+S -> D : <b>开始事务</b>，锁定并核对归属\n仅领取人可继续查确认记录和状态
+
+opt 本人首次确认，且仍待领取
+  S -> D : 按状态及版本更新并释放占位\n申请已完成、物品已交接\n写唯一确认记录、状态日志和双方消息
 end
-API --> U : 返回确认结果
+
+alt 首次写入成功
+  S -> D : <b>提交事务 COMMIT</b>
+  S --> A : 200，新确认结果
+else 本人重复确认
+  S -> D : 结束事务，释放锁
+  S --> A : 200，原确认结果与原确认时间
+else 无权、状态冲突或写入失败
+  S -> D : <b>回滚事务 ROLLBACK</b>
+  S --> A : 返回失败原因
+end
+A --> U : 显示确认结果或失败原因
 @enduml

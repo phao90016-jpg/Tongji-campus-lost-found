@@ -1,54 +1,58 @@
 @startuml sd04-notify-fallback
-title SD-04 通知投递与失败降级
-skinparam defaultFontName "PingFang SC"
+title SD-04 通知投递与降级（UC-20 / UC-28）
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #203348
+skinparam titleFontSize 23
+skinparam titleFontColor #102A43
 skinparam shadowing false
+skinparam roundcorner 10
+skinparam Padding 3
 hide footbox
 skinparam sequence {
-  ArrowColor #285D49
-  LifeLineBorderColor #8CA69A
-  ParticipantBackgroundColor #F3F8F4
-  ParticipantBorderColor #285D49
+  ArrowColor #31556B
+  ArrowFontColor #203348
+  LifeLineBorderColor #9CAFC0
+  ParticipantBackgroundColor #E8F4F2
+  ParticipantBorderColor #76A7A3
+  ParticipantFontColor #173D47
+  ActorBorderColor #254D62
+  ActorFontColor #173D47
+  DatabaseBackgroundColor #E8F4F2
+  DatabaseBorderColor #76A7A3
+  GroupBackgroundColor #EAF1F7
+  GroupBorderColor #A8BBCD
+  GroupBorderThickness 1
+  GroupFontColor #153952
+  GroupHeaderFontColor #153952
+  DividerBackgroundColor #F0F6F9
+  DividerBorderColor #C6D5E0
+  DividerFontColor #153952
 }
 
+participant "业务服务" as B
+database "数据库" as D
+participant "通知任务" as T
+participant "微信" as W
+participant "邮件" as M
 
-participant "业务服务" as BIZ
-database "数据库" as DB
-participant "通知调度" as TICK
-participant "微信适配器" as WX
-participant "邮件适配器" as MAIL
+B -> D : 保存站内消息与可用通道的待发记录\n<b>提交业务事务</b>
 
-BIZ -> DB : 与业务一起写入站内消息
-opt v0.2 且已绑定外部通道
-  BIZ -> DB : 登记待投递任务
+== 业务提交后，异步投递 ==
+
+opt 微信已绑定且可抢占
+  T -> D : 短事务领取微信任务
+  T -> W : 在事务外发送
+  W --> T : 返回结果
+  T -> D : 短事务写投递记录\n微信成功则跳过待发邮件
 end
-note right of DB
-  用户登录后可查站内消息。
-  外部通道的结果不影响站内记录。
-end note
-
-opt 有外部投递任务
-  TICK -> DB : 条件更新抢占待投递任务
-  opt 已绑定微信
-    TICK -> WX : 投递微信
-    WX --> TICK : 成功或失败
-    TICK -> DB : 记录微信结果
-  end
-  alt 微信成功
-    TICK -> DB : 跳过邮件
-  else 微信失败或未绑定
-    opt 已绑定邮件
-      TICK -> MAIL : 改投邮件
-      MAIL --> TICK : 成功或失败
-      TICK -> DB : 记录邮件结果
-    end
-  end
+opt 微信已记失败或未绑定，且邮件已绑定并可抢占
+  T -> D : 短事务领取邮件任务
+  T -> M : 在事务外发送
+  M --> T : 返回结果
+  T -> D : 短事务写投递记录\n邮件超时且还有次数时登记重试
 end
-
-opt 进程重启
-  TICK -> DB : 补扫中断任务，跳过已有成功记录
-  note right of DB
-    抢占防止本地并发执行同一任务。
-    远端已收到但本地未记账的场景需单独验证。
-  end note
-end
+note over D,T : 重启补扫待发记录与超过 5 分钟的发送中记录。\n已知投递成功的通知跳过。
 @enduml

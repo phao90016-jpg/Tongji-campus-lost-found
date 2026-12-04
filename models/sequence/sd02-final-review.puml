@@ -1,34 +1,70 @@
 @startuml sd02-final-review
-title SD-02 老师终审通过并等待领取
-skinparam defaultFontName "PingFang SC"
+title SD-02 审核员终审（UC-18）
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #203348
+skinparam titleFontSize 23
+skinparam titleFontColor #102A43
 skinparam shadowing false
+skinparam roundcorner 10
+skinparam Padding 3
 hide footbox
 skinparam sequence {
-  ArrowColor #285D49
-  LifeLineBorderColor #8CA69A
-  ParticipantBackgroundColor #F3F8F4
-  ParticipantBorderColor #285D49
+  ArrowColor #31556B
+  ArrowFontColor #203348
+  LifeLineBorderColor #9CAFC0
+  ParticipantBackgroundColor #E8F4F2
+  ParticipantBorderColor #76A7A3
+  ParticipantFontColor #173D47
+  ActorBorderColor #254D62
+  ActorFontColor #173D47
+  DatabaseBackgroundColor #E8F4F2
+  DatabaseBorderColor #76A7A3
+  GroupBackgroundColor #EAF1F7
+  GroupBorderColor #A8BBCD
+  GroupBorderThickness 1
+  GroupFontColor #153952
+  GroupHeaderFontColor #153952
+  DividerBackgroundColor #F0F6F9
+  DividerBorderColor #C6D5E0
+  DividerFontColor #153952
 }
 
-
 actor "值班老师" as U
-participant "API /api/v1" as API
-participant "审核服务" as SVC
-database "数据库" as DB
+participant "接口 API" as A
+participant "审核服务" as S
+database "数据库" as D
 
-U -> API : POST /claims/{id}/final-review（通过、理由、版本）
-API -> SVC : 申请通过
-SVC -> DB : 事务内检查角色与回避、申请状态与领取安排
-alt 权限不足或需要回避
-  SVC --> API : 403
-else 状态或版本已变化
-  SVC --> API : 409，重新查看申请
-else 领取安排缺失或已失效
-  SVC --> API : 409 PICKUP_ARRANGEMENT_REQUIRED
-else 校验通过
-  SVC -> DB : 当前申请转已通过、物品转认领中，保留占位
-  SVC -> DB : 保存结论、日志和站内消息，提交
-  SVC --> API : 200 待领取与最新安排
+note over U,A : 老师先查阅已保存的证据版本、补交材料与初审意见。
+U -> A : 提交终审决定
+A -> S : 转交决定、理由和版本
+S -> D : <b>开始事务</b>，检查权限、回避、\n申请状态、版本及决定的前置条件
+
+break 校验失败
+  S -> D : <b>回滚事务 ROLLBACK</b>
+  S --> A : 返回失败原因（如领取安排失效）
+  A --> U : 显示原因
 end
-API --> U : 终审结果
+
+alt 通过
+  S -> D : 申请已通过，物品认领中\n记录正式终审意见，保留占位
+else 驳回
+  S -> D : 申请已驳回，释放占位\n已到公示截止时，物品转已过期
+  S -> D : 记录正式终审意见
+else 要求补交
+  S -> D : 申请待补交，记录截止时间\n保留占位
+end
+S -> D : 状态与版本匹配且迁移成功后\n保存审计、状态日志和站内消息
+
+alt 写入成功
+  S -> D : <b>提交事务 COMMIT</b>
+  S --> A : 200，终审结果
+  A --> U : 显示下一步安排
+else 写入失败
+  S -> D : <b>回滚事务 ROLLBACK</b>
+  S --> A : 版本冲突返回 409，其他错误返回失败
+  A --> U : 提示查看详情
+end
 @enduml

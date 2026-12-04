@@ -1,0 +1,68 @@
+@startuml sd06-publish-found
+title SD-06 发布招领（UC-06）
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #203348
+skinparam titleFontSize 23
+skinparam titleFontColor #102A43
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam Padding 3
+hide footbox
+skinparam sequence {
+  ArrowColor #31556B
+  ArrowFontColor #203348
+  LifeLineBorderColor #9CAFC0
+  ParticipantBackgroundColor #E8F4F2
+  ParticipantBorderColor #76A7A3
+  ParticipantFontColor #173D47
+  ActorBorderColor #254D62
+  ActorFontColor #173D47
+  DatabaseBackgroundColor #E8F4F2
+  DatabaseBorderColor #76A7A3
+  GroupBackgroundColor #EAF1F7
+  GroupBorderColor #A8BBCD
+  GroupBorderThickness 1
+  GroupFontColor #153952
+  GroupHeaderFontColor #153952
+  DividerBackgroundColor #F0F6F9
+  DividerBorderColor #C6D5E0
+  DividerFontColor #153952
+}
+
+actor "拾取者" as U
+participant "接口 API" as A
+participant "发布服务" as S
+database "数据库" as D
+participant "对象存储" as O
+
+U -> A : 提交招领信息和核验问题
+A -> S : 转交已通过基础校验的请求
+S -> D : <b>开始事务</b>，检查发布资格
+
+opt 发布校验通过
+  S -> D : 写招领、核验问题、状态日志及审计\n内容正常则公示，命中敏感词则待复核
+end
+alt 校验和写入均成功
+  S -> D : <b>提交事务 COMMIT</b>
+  S --> A : 201，发布详情
+else 校验未过或写入失败
+  S -> D : <b>回滚事务 ROLLBACK</b>
+  S --> A : 返回失败原因
+end
+A --> U : 显示发布状态或失败原因
+
+opt 已创建招领且需要上传图片
+  U -> A : 按物品编号上传图片
+  A -> S : 转交已通过上传校验的图片
+  opt 压缩、遮蔽处理成功
+    S -> O : 尝试存储原图和遮蔽图
+    O --> S : 返回存储结果
+  end
+  S -> D : 独立记录图片结果\n处理或上传失败时标记待重传
+  S --> A : 返回图片结果
+  A --> U : 显示图片结果
+end
+@enduml
