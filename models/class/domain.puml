@@ -1,274 +1,120 @@
 @startuml domain
-' ============================================================
-' 校园失物招领与认领审核系统 · 领域类图
-' 主业务实体见 docs/03-设计.md。
-' 旧版 29 个分析类的说明保存在 archive/original-docs-2026-11-27.zip。
-' ============================================================
-title 领域类图（29 个分析类）
-
+!pragma layout smetana
+title 寻回线 · v0.1 认领领域类图
+skinparam defaultFontName "PingFang SC"
 skinparam shadowing false
-skinparam defaultFontName "Microsoft YaHei"
-skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
-skinparam class {
-  BackgroundColor #F7FBFF
-  BorderColor #2C5F8A
-  ArrowColor #2C5F8A
+skinparam classAttributeIconSize 0
+hide empty members
+hide circle
+
+package "发布与检索" #F2F8FC {
+  abstract class "物品发布" as Item {
+    发布人 : 用户
+    状态 : 发布状态
+    可关闭() : Boolean
+  }
+  class "失物发布" as Lost
+  class "招领发布" as Found {
+    可受理(申请人) : Boolean
+  }
+  class "物品分类" as Category
+  class "地点" as Location
+  class "物品图片" as Photo {
+    上传状态 : 图片状态
+    公开遮蔽图，原图限授权
+  }
+  class "核验问题" as Question {
+    题面 : Text
+    参考答案 : 普通详情隐藏
+  }
+  Category "1" -- "0..*" Item
+  Location "1" -- "0..*" Item
+  Item "1" *-- "0..*" Photo
+  Item <|-- Lost
+  Item <|-- Found
+  Found "1" *-- "1..3" Question : 发布时
 }
 
-package "身份与权限" {
-  class User {
-    id
-    student_no
-    name
-    department
-    credit_score
-    auth_source
-    + permissions() : Set[str]
-    + canPublishFound() : bool
-    + canClaim() : bool
+package "认领与领取" #EFF8F5 {
+  class "认领申请" as Claim {
+    申请人 : 用户
+    状态 : 申请状态
+    重申说明 : 可选文本
+    可撤回() : Boolean
   }
-  class Role {
-    code
-    name
+  class "核验作答" as Answer {
+    对应题目 : 核验问题
+    提交答案 : 受限文本
   }
-  class Permission {
-    code
-    description
+  class "初审建议" as First {
+    提出人 : 招领发布人
+    建议 : 建议通过／建议驳回
+    理由 : Text
   }
-  class UserRole {
-    granted_by
-    granted_at
-    status
+  class "终审结论" as Final {
+    审核人 : 有终审权限的审核员
+    结论 : 通过／驳回
   }
-  class FinderCertification {
-    contact_phone
-    handover_locations
-    statement
-    status
-    review_comment
+  class "领取安排" as Plan {
+    地点、日期与时段 : 领取信息
+    联系方式 : 服务点公用渠道
+    更新安排并通知双方()
   }
+  class "领取确认" as Receipt {
+    确认人 : 获准申请人
+    确认时间 : Instant
+    本人重复确认返回原记录
+  }
+  class "核验证据快照" as Snapshot {
+    提交时版本 : Integer
+    核验字段及证据引用 : 只读
+  }
+  class "补交请求" as Supplement {
+    提请人 : 用户
+    原环节 : 初审或终审
+    所需材料及补件 : 材料说明与引用
+    截止时刻 : 北京时间
+  }
+  class "值班跟进" as Followup {
+    节点 : 待初审或待领取
+    负责人 : 值班老师
+    记录接手原因或核实结果()
+  }
+  Claim "1" *-- "1" Snapshot
+  Claim "1" -- "0..1" Supplement
+  Claim "1" -- "0..2" Followup : 每节点至多一次
+  Claim "0..1" --> "0..1" Claim : 重申指向原撤回申请
+  Claim "1" *-- "1..3" Answer
+  Claim "1" -- "0..1" First
+  Claim "1" -- "0..1" Final
+  Claim "1" -- "0..1" Plan
+  Claim "1" -- "0..1" Receipt
 }
+Found "1" -- "0..*" Claim : 历史申请，同期最多一案占位
 
-package "物品与发布" {
-  class Category {
-    code
-    name
-    sort
-    enabled
+package "身份与留痕" #FBF6ED {
+  class "用户" as User {
+    手机号 : 默认脱敏
+    具有能力(能力) : Boolean
   }
-  class Location {
-    campus
-    building
-    floor
-    alias
+  class "角色" as Role
+  class "能力" as Permission
+  class "站内消息" as Notice
+  class "审计记录" as Audit {
+    动作 : 审计动作
+    发生时间 : Instant
   }
-  class LostItem {
-    title
-    description
-    happened_at
-    status
-    version
-  }
-  class FoundItem {
-    title
-    description
-    happened_at
-    handover_location
-    storage_note
-    status
-    version
-    + canBeClaimed() : bool
-  }
-  class ItemImage {
-    original_key
-    masked_key
-    status
-  }
-  class ItemFeature {
-    color
-    brand
-    marks
-  }
-  class SensitiveMask {
-    rule_type
-    hit_text
-    masked_text
-  }
+  User "0..*" -- "0..*" Role
+  Role "0..*" -- "0..*" Permission
+  User "1" -- "0..*" Notice : 收件人
+  User "1" -- "0..*" Audit : 操作人
 }
-
-package "认领与审核" {
-  class ClaimApplication {
-    reason
-    materials
-    expected_handover_at
-    status
-    version
-    reject_reason_code
-    + canWithdraw() : bool
-  }
-  class VerificationQuestion {
-    question
-    answer_hash
-    answer_cipher
-    + verify(answer) : bool
-  }
-  class "ClaimAnswer" as ClaimAnswer <<实现明细>> {
-    answer
-    is_correct
-  }
-  class ReviewRecord {
-    stage
-    decision
-    reason_code
-    comment
-  }
-  class HandoverConfirmation {
-    claim_id
-    item_id
-    confirmed_by
-    confirmed_at
-  }
-  class ItemStatusLog {
-    target_type
-    from_status
-    to_status
-    reason
-  }
-}
-
-package "治理" {
-  class Report {
-    target_type
-    target_id
-    type
-    description
-    status
-  }
-  class ReportDisposition {
-    action
-    reason
-    comment
-    appeal_status
-  }
-  class CreditScore {
-    balance
-    delta
-    reason
-  }
-  class Appeal {
-    materials
-    status
-    conclusion
-  }
-}
-
-package "支撑" {
-  class Notification {
-    type
-    title
-    body
-    read_at
-  }
-  class NotifyChannel {
-    type
-    credential_ref
-    verified_at
-    enabled
-  }
-  class DeliveryLog {
-    channel
-    result
-    latency_ms
-  }
-  class KeywordSubscription {
-    keyword
-    filters
-    last_notified_at
-  }
-  class Favorite {
-    note
-  }
-  class AuditLog {
-    action
-    target_type
-    target_id
-    detail
-  }
-  class StatMetric {
-    code
-    period
-    dimension
-    value
-  }
-  class SystemConfig {
-    key
-    value
-    description
-  }
-}
-
-' ---------- 身份与权限 ----------
-User "1" -- "0..*" UserRole
-Role "1" -- "0..*" UserRole
-Role "1" -- "0..*" Permission : 包含 >
-User "1" -- "0..1" FinderCertification
-
-' ---------- 发布 ----------
-User "1" -- "0..*" LostItem : 发布
-User "1" -- "0..*" FoundItem : 发布
-Category "1" -- "0..*" LostItem
-Category "1" -- "0..*" FoundItem
-Location "1" -- "0..*" LostItem
-Location "1" -- "0..*" FoundItem
-LostItem "1" *-- "0..1" ItemFeature
-FoundItem "1" *-- "0..1" ItemFeature
-LostItem "1" -- "0..5" ItemImage
-FoundItem "1" -- "0..5" ItemImage
-SensitiveMask ..> LostItem : 校验/遮蔽
-SensitiveMask ..> FoundItem : 校验/遮蔽
-
-' ---------- 认领与审核 ----------
-FoundItem "1" -- "1..3" VerificationQuestion
-FoundItem "1" -- "0..*" ClaimApplication : 收到
-User "1" -- "0..*" ClaimApplication : 提交
-ClaimApplication "1" *-- "0..3" ClaimAnswer
-VerificationQuestion "1" -- "0..*" ClaimAnswer
-ClaimApplication "1" -- "0..2" ReviewRecord : 初审/终审
-ClaimApplication "1" -- "0..1" HandoverConfirmation
-LostItem ..> FoundItem : 相似匹配
-ItemStatusLog ..> LostItem : 记录迁移
-ItemStatusLog ..> FoundItem : 记录迁移
-ItemStatusLog ..> ClaimApplication : 记录迁移
-
-' ---------- 治理 ----------
-User "1" -- "0..*" Report : 举报
-Report "1" -- "0..1" ReportDisposition
-ReportDisposition "1" -- "0..1" Appeal
-ReportDisposition ..> CreditScore : 触发扣分
-User "1" -- "0..*" CreditScore : 流水
-
-' ---------- 支撑 ----------
-User "1" -- "0..*" Notification
-Notification "1" -- "0..*" DeliveryLog : 每次尝试
-NotifyChannel "1" -- "0..*" DeliveryLog
-User "1" -- "0..*" NotifyChannel
-User "1" -- "0..*" KeywordSubscription
-User "1" -- "0..*" Favorite
-Favorite "*" -- "1" FoundItem
-User "1" -- "0..*" AuditLog
-StatMetric ..> FoundItem : 聚合
-SystemConfig ..> User : 阈值
-
-note bottom of ClaimApplication
-  **核心不变量**：同一 FoundItem 在同一时刻
-  最多 1 条进行中申请
-  （数据库部分唯一索引 uq_claim_active 保证）
-end note
-
-note bottom of HandoverConfirmation
-  仅获准领取人可确认，一案一条。
-  重复确认返回原记录。
-end note
-
+legend bottom left
+  **受理**　待初审、待终审、待补充、已通过待领取均占位并锁定核验字段；首次公示满 60 天停止收新，已受理继续。
+  **审核**　发布人的两种正式建议均送终审。终审须有权限并回避双方，通过前核实安排有效。两环节另可提出补交，全案一次。
+  **补交**　72 小时内补齐回原环节；到期仍待补充由系统驳回。首次主动撤回后，仍开放且无人占位时可附说明重申一次。
+  **跟进**　初审累计 48 小时建待办；志愿者仅催办登记，老师接手须记原因。待领取满 72 小时建待办，领取人仍可确认。
+  **交接**　核实未交付后才可由老师人工结束，与领取确认互斥；完成交接 7 天后关闭发布。
+endlegend
 @enduml
