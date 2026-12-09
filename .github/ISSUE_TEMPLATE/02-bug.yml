@@ -37,7 +37,7 @@ body:
     id: area
     attributes:
       label: 领域
-      options: ["认证与权限", "发布", "检索", "认领与审核", "交接码", "举报与信用", "通知", "统计", "部署/CI"]
+      options: ["认证与权限", "发布", "检索", "认领与审核", "领取确认", "举报与信用", "通知", "统计", "部署/CI"]
     validations:
       required: true
   - type: input
