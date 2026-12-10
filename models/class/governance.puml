@@ -1,0 +1,86 @@
+@startuml governance
+!pragma layout smetana
+title 寻回线 · v0.2 举报、申诉与拾取者认证类图
+skinparam defaultFontName "PingFang SC"
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+hide empty members
+hide circle
+
+class "用户" as User {
+  credit_score : Integer
+}
+
+package "拾取者认证" #F2F8FC {
+  class "拾取者认证" as FinderCertification {
+    statement : Text
+    status : FinderCertificationStatus
+    reviewer_id : UserId
+    review_comment : Text
+    expires_at : Instant
+  }
+  enum FinderCertificationStatus {
+    none
+    pending
+    approved
+    rejected
+    frozen
+  }
+  FinderCertification ..> FinderCertificationStatus
+}
+
+package "举报与信用" #EFF8F5 {
+  class "举报" as Report {
+    type : 举报类型
+    target_type : 发布、认领申请或账号
+    target_id : Id
+    status : ReportStatus
+  }
+  enum ReportStatus {
+    pending
+    processing
+    disposed
+    rejected
+    closed
+  }
+  class "举报处置" as ReportDisposition {
+    action : 处置动作
+    reason : Text
+    disposer_id : UserId
+    disposed_at : Instant
+    appeal_status : AppealStatus [0..1]
+  }
+  enum AppealStatus {
+    pending
+    upheld
+    revoked
+  }
+  class "申诉" as Appeal {
+    materials : Text
+    submitted_at : Instant
+    reviewer_id : UserId
+    conclusion : Text
+  }
+  class "信用分流水" as CreditLog {
+    delta : Integer
+    balance_after : Integer
+  }
+
+  Report ..> ReportStatus
+  ReportDisposition ..> AppealStatus
+  Report "1" -- "0..1" ReportDisposition
+  ReportDisposition "1" -- "0..1" Appeal
+  ReportDisposition "0..1" -- "0..*" CreditLog : 处置或撤销
+}
+
+User "1" -- "0..1" FinderCertification : 当前认证
+User "1" -- "0..*" Report : 提交
+User "1" -- "0..*" CreditLog : 记账
+
+legend bottom left
+  **举报**　同一账号对同一对象只能举报一次。申诉期间，举报保持已处置。
+  **申诉**　处置后 7 天内可申诉一次，复核人须回避原处置人。
+  **认证**　审核驳回保留原因。冻结期间可初审已有申请。
+endlegend
+@enduml

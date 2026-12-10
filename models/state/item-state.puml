@@ -1,6 +1,7 @@
 ﻿@startuml item-state
+!pragma layout smetana
 ' 发布（失物 / 招领）状态图 · PlantUML 版
-' 与 docs/03-设计.md 的发布状态一致
+' 状态对应 models/class/domain.puml 的 Item.status（ItemStatus）
 title 发布 Item 状态图
 
 skinparam defaultFontName "Microsoft YaHei"
@@ -12,7 +13,7 @@ draft --> pending_review : 提交（命中敏感词）
 draft --> published : 提交（校验通过）
 pending_review --> published : 审核通过
 pending_review --> rejected : 审核驳回
-published --> claiming : 终审通过
+published --> claiming : 招领的认领申请终审通过
 published --> closed : 本人下架
 published --> expired : 公示到期且无进行中申请
 claiming --> handed_over : 领取人确认交接
@@ -23,9 +24,13 @@ rejected --> [*]
 expired --> [*]
 closed --> [*]
 
-note right of claiming
+note right of published
   存在进行中申请时锁定核验字段
   公示到期后仅原申请可继续
+end note
+
+note right of claiming
+  认领中、已交接仅适用于招领发布
   逾期提醒不释放占位
 end note
 

@@ -1,6 +1,7 @@
 ﻿@startuml claim-state
+!pragma layout smetana
 ' 认领申请 ClaimApplication 状态图 · PlantUML 版
-' 与 docs/03-设计.md 的认领状态一致
+' 状态对应 models/class/domain.puml 的 ClaimApplication.status（ClaimStatus）
 title 认领申请 ClaimApplication 状态图
 
 skinparam defaultFontName "Microsoft YaHei"
@@ -30,9 +31,9 @@ expired --> [*]
 
 note right of approved
   同一时刻同一物品只能有
-  一条 approved / pending_* / need_more 记录
+  一条待初审、待终审、待补充或已通过待领取的申请
   72 小时未确认加入值班待办
-  确认前占位不释放
+  确认交接或核实失效后释放占位
 end note
 
 note right of withdrawn

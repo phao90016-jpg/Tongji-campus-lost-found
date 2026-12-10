@@ -1,7 +1,7 @@
 ﻿@startuml report-state
+!pragma layout smetana
 ' 举报 Report 状态图 · PlantUML 版
-' 与 docs/03-设计.md 的举报状态一致
-' 状态名与 docs/03-设计.md 的状态枚举一致
+' 状态对应 models/class/governance.puml 的 Report.status（ReportStatus）
 title 举报 Report 状态图
 
 skinparam defaultFontName "Microsoft YaHei"
@@ -19,7 +19,7 @@ closed --> [*]
 note right of disposed
   申诉期间举报仍为 disposed：
   申诉状态记在 report_disposition.appeal_status
-  （pending / upheld / revoked）
+  （pending 待复核 / upheld 维持 / revoked 撤销）
   复核人不得为原处置人
   复核期间不撤销处置，但暂缓升级
 end note
