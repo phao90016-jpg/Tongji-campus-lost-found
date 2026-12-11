@@ -1,7 +1,8 @@
 ﻿@startuml cert-state
+!pragma layout smetana
 ' 拾取者认证 FinderCertification 状态图 · PlantUML 版
-' 与 docs/03-设计.md 的认证状态一致
-' 状态名与 docs/03-设计.md 的状态枚举一致
+' 状态对应 models/class/governance.puml 的 FinderCertification.status
+' 状态类型为 FinderCertificationStatus
 title 拾取者认证 FinderCertification 状态图
 
 skinparam defaultFontName "Microsoft YaHei"
@@ -10,9 +11,9 @@ skinparam shadowing false
 [*] --> none
 none --> pending : 提交认证材料
 pending --> approved : 审核通过（角色叠加 finder）
-pending --> rejected : 审核驳回
+pending --> rejected : 审核驳回并记录原因
 rejected --> pending : 补充材料后重新提交
-approved --> frozen : 信用分低于 60
+approved --> frozen : 信用分\n低于 60
 frozen --> approved : 申诉成功
 approved --> none : 有效期届满（1 学年，需复审）
 
