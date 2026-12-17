@@ -493,13 +493,14 @@ def convert(md_path, out_path, template=None, header_text=None):
             i += 1
         p = place(doc.add_paragraph())
         pf = p.paragraph_format
-        pf.first_line_indent = Pt(24)
+        pf.first_line_indent = Pt(0)
         pf.line_spacing = 1.5
         pf.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         if after_table:
             pf.space_before = Pt(6)
             after_table = False
-        add_runs(p, " ".join(buf))
+        # 段首空两格：用两个全角空格，Word / WPS 里可见，不依赖首行缩进设置
+        add_runs(p, "\u3000\u3000" + " ".join(buf))
 
     doc.save(out_path)
     print(f"已生成 {out_path}")
