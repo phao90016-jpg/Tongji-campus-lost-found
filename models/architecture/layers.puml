@@ -1,0 +1,31 @@
+@startuml layers
+!pragma layout smetana
+skinparam defaultFontName "PingFang SC"
+skinparam defaultFontSize 16
+skinparam defaultFontColor #163047
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam ArrowColor #436583
+skinparam ArrowFontColor #355672
+skinparam ArrowFontSize 14
+skinparam ArrowThickness 1.4
+skinparam RectangleBorderColor #537D9D
+skinparam nodesep 36
+skinparam ranksep 33
+skinparam dpi 150
+
+rectangle "**浏览器  /  Vue 3**\n发布与检索　申请详情　审核待办" as web #EDF3FD
+rectangle "**接口层  /  api · schemas**\n认证依赖　参数校验　按权限序列化　错误映射" as api #E2EFFC
+rectangle "**定时任务  /  system**\n到期扫描　重启补扫" as jobs #F2F5F8
+rectangle "**应用层  /  services**\n用例编排　资源授权　状态迁移　事务与审计" as svc #CEF1E8;line:258572
+rectangle "**领域层  /  models**\n枚举　能力　业务规则" as rules #E4F6F0;line:40937E
+rectangle "**数据访问**\n查询　版本校验　约束" as data #EBF1FA
+rectangle "**集成层  /  integrations**\n认证　图片存储　通知" as adapters #FFF2DD;line:BD853D
+
+web -down-> api : REST  /api/v1
+api -down-> svc : 用户请求
+jobs -down-> svc : 系统触发
+svc -down-> rules : 判定规则
+svc -down-> data : 读写业务库
+svc -down-> adapters : 调用协议
+@enduml
