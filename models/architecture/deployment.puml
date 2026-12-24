@@ -1,31 +1,83 @@
 @startuml deployment
-!pragma layout smetana
+!pragma layout elk
 skinparam defaultFontName "PingFang SC"
-skinparam defaultFontSize 16
+skinparam defaultFontSize 12
 skinparam defaultFontColor #163047
 skinparam shadowing false
+skinparam packageStyle rectangle
 skinparam ArrowColor #436583
 skinparam ArrowFontColor #355672
-skinparam ArrowFontSize 14
+skinparam ArrowFontSize 10
 skinparam ArrowThickness 1.4
 skinparam NodeBorderColor #537D9D
 skinparam DatabaseBorderColor #537D9D
-skinparam nodesep 60
-skinparam ranksep 62
+skinparam PackageBorderColor #537D9D
 skinparam dpi 150
 
-node "**用户设备**\n浏览器 · Vue 3" as browser #E9F2FD
-database "**内网数据库**\nPostgreSQL 15+\n业务记录 · 消息 · 日志" as db #E9F2FD
-node "**学校统一认证**\nSSO" as auth #FFF2DD;line:BD853D
-node "**云对象存储**\n原图 · 遮蔽图" as oss #FFF2DD;line:BD853D
-node "**外部通知  /  v0.2**\n微信 · 邮件" as notify #F6F3ED;line:AE9472
+package "离线演示 · 单机（默认）" as env_demo #FAFCFE;line:9DB4C8 {
+  node "**浏览器**\nChrome / Edge / Safari" as demo_browser #E9F2FD
+  node "**Vite 开发服务器**\n127.0.0.1:5173\n代理 /api → :8000" as demo_vite #DDF5EE;line:258572
+  node "**Uvicorn / FastAPI**\n127.0.0.1:8000\nAPI + 调度（单进程）" as demo_api #DDF5EE;line:258572
+  database "**SQLite**\n./var/app.db" as demo_db #E9F2FD
+  folder "**本地对象卷**\n./var/objects" as demo_obj #E9F2FD
+  rectangle "**本地认证（模拟）**\nAUTH_PROVIDER=local\nauth_source=local" as demo_auth #F6F3ED;line:AE9472
+  rectangle "**控制台通知（模拟）**\nNOTIFY_PROVIDER=console\n投递记录标为模拟" as demo_notify #F6F3ED;line:AE9472
 
-node "**Linux 应用主机**\nHTTPS 入口 · Vue 静态文件\n反向代理 → 本机 8000 端口\n----\n**Python 3.11+ · FastAPI**\nUvicorn 单进程\n业务服务与定时任务" as server #DDF5EE;line:258572
-browser -down-> server : HTTPS 443\n页面与 /api
-server -left-> auth : HTTPS 换票
-server -right-> oss : HTTPS 上传
-server -down-> db : SQL\nTCP 5432
-server --> notify : 微信 HTTPS\n邮件 SMTP
-browser ..> auth : HTTPS 登录　
-browser ..> oss : HTTPS 预签名读取\n有效期 ≤ 10 分钟
+  demo_browser --> demo_vite
+  demo_vite --> demo_api
+  demo_api --> demo_db
+  demo_api --> demo_obj
+  demo_api ..> demo_auth
+  demo_api ..> demo_notify
+}
+
+package "开发联调 · 本地" as env_dev #FAFCFE;line:9DB4C8 {
+  node "**浏览器**" as dev_browser #E9F2FD
+  node "**Vite 开发服务器**\n127.0.0.1:5173\n代理 /api → :8000" as dev_vite #DDF5EE;line:258572
+  node "**Uvicorn / FastAPI**\n127.0.0.1:8000\nAPI + 调度（单进程）" as dev_api #DDF5EE;line:258572
+  database "**SQLite + FTS5**\n./var/app.db" as dev_db #E9F2FD
+  node "**MinIO**\n:9000 API / :9001 控制台\nbucket app-objects\n数据卷 ./minio-data" as dev_minio #DDF5EE;line:258572
+  rectangle "**学校 SSO 回调**\n获授权后联调\n未授权回退 local（模拟）" as dev_sso #FFF2DD;line:BD853D
+  rectangle "**通知（模拟）**\nconsole\n微信 / 邮件未接通" as dev_notify #F6F3ED;line:AE9472
+
+  dev_browser --> dev_vite
+  dev_vite --> dev_api
+  dev_api --> dev_db
+  dev_api --> dev_minio
+  dev_api ..> dev_sso
+  dev_api ..> dev_notify
+}
+
+package "目标部署 · Linux 单实例" as env_prod #FAFCFE;line:9DB4C8 {
+  node "**浏览器**\n页面与 /api" as prod_browser #E9F2FD
+  node "**Linux 应用主机（单实例）**" as prod_host #F7FBF9;line:258572 {
+    node "**Nginx**\nHTTPS 443\nVue 静态文件\n/var/www/app/dist（只读）\n/api 反向代理" as prod_nginx #DDF5EE;line:258572
+    node "**Uvicorn / FastAPI**\n127.0.0.1:8000\nAPI + 调度（单进程）\n配置卷 /etc/app/.env" as prod_api #DDF5EE;line:258572
+  }
+  database "**PostgreSQL 15+**\n内网 TCP 5432\n业务库 + tsvector / GIN\n数据卷 /var/lib/postgresql/data" as prod_db #E9F2FD
+  cloud "**学校统一认证 SSO**\nHTTPS（真实接入目标）" as prod_sso #FFF2DD;line:BD853D
+  cloud "**云对象存储 OSS**\nHTTPS 预签名 ≤10 分钟\n版本控制 / 生命周期\n（真实接入目标）" as prod_oss #FFF2DD;line:BD853D
+  cloud "**微信 / SMTP**\n微信 HTTPS / SMTP 587\nv0.2 真实通道\n失败降级站内消息" as prod_notify #FFF2DD;line:BD853D
+
+  prod_browser --> prod_nginx
+  prod_nginx --> prod_api
+  prod_api --> prod_db
+  prod_api --> prod_oss
+  prod_api --> prod_sso
+  prod_api --> prod_notify
+  prod_browser ..> prod_sso
+  prod_browser ..> prod_oss
+}
+
+env_dev -[hidden]down-> env_prod
+env_demo -[hidden]down-> env_prod
+
+legend bottom
+  **图例**　绿框：自建进程　蓝框：浏览器、数据库与卷　橙框：真实外部服务（目标接入，当前未接入）　灰框：本地模拟 / 未接入
+  实线：运行期调用　虚线：模拟、外部或运维路径
+  **备份与恢复**　离线演示：手动复制 ./var；开发联调：复制 ./var 与 MinIO bucket 或按迁移脚本重建；
+  目标部署：备份卷 /var/backups/app，每日 pg_dump + 发布前快照，恢复前校验可还原；恢复流程：停写 → 还原最近备份 → 核对 schema_version → 以旧版本启动 → 对账补回恢复点后的记录。
+  **生产约束**　APP_ENV=prod 时应拒绝 AUTH_PROVIDER=local；密钥仅服务端注入，不进入前端包、代码库或日志。
+  **当前状态**　仓库为骨架，仅有 /health 与 /api/v1/meta；SSO、OSS、微信与 SMTP 均未接入。
+endlegend
 @enduml
